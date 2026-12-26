@@ -29,13 +29,19 @@ with tempfile.TemporaryDirectory() as folder:
     with closing(app.connect()) as c,c:
         c.execute("INSERT INTO stores(slug,name) VALUES('test','Local merchant')")
         user=dict(slug="test")
-        sample=Path('frontend/public/sample.csv').read_text('utf-8-sig')
+        sample=Path('backend/tests/fixtures/catalog.csv').read_text('utf-8-sig')
         assert app.ingest({'csv':sample},user,c)['imported']==3
         result=app.catalog(c,'test')
         assert len(result)==3 and result[0]['sizes']==['S','M']
         assert result[0]['options']['M']['price']=='4400.00'
         assert result[0]['collections']==['Summer','Ready to wear']
-        assert all(Path("frontend/public"+p["image"]).is_file() for p in result)
+        import csv
+        expected = [row["Image Src"] for row in csv.DictReader(sample.splitlines()) if row["Image Src"]]
+        assert [url for p in result for url in p['images']] == expected
+        assert all(p['image'] == p['images'][0] for p in result)
+        public = Path("frontend/public")
+        if (public / "sample.csv").is_file():
+            assert all((public / url.lstrip("/")).is_file() for url in expected)
         assert not result[0]['links']
         c.commit()
         start=endpoints['/v1/shopify/install']

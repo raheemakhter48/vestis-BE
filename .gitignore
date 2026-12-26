@@ -23,3 +23,5 @@ celerybeat-schedule*
 .archcheck/
 
 .ruff_cache/
+
+/frontend/
