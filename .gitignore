@@ -1,0 +1,25 @@
+.deps/
+__pycache__/
+docs/page*.txt
+.testdeps/
+*.sqlite3*
+.env
+.admin-key
+stitch mcp
+frontend/node_modules/
+frontend/.next/
+frontend/*.tsbuildinfo
+preview-test.png
+.merchant-login
+.styles-images
+.shopify.env
+shopify/.shopify/
+
+.archdeps/
+.env.*
+!.env.example
+*.pyc
+celerybeat-schedule*
+.archcheck/
+
+.ruff_cache/

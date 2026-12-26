@@ -1,0 +1,61 @@
+name: vestis
+x-backend: &backend
+  build:
+    context: ..
+    dockerfile: backend/Dockerfile
+  environment:
+    VESTIS_ENV: staging
+    VESTIS_DATABASE_URL: postgresql+psycopg://vestis:${POSTGRES_PASSWORD:?Provide URL-safe password}@postgres/vestis
+    VESTIS_REDIS_URL: redis://redis:6379/0
+    VESTIS_QUEUE: celery
+    VESTIS_OPERATORS: ${VESTIS_OPERATORS:-}
+    VESTIS_PORTRAITS: ${VESTIS_PORTRAITS:-disabled}
+    VESTIS_PORTRAIT_KEY: ${VESTIS_PORTRAIT_KEY:-}
+    VESTIS_STORAGE_ENDPOINT: ${VESTIS_STORAGE_ENDPOINT:-}
+    VESTIS_STORAGE_BUCKET: ${VESTIS_STORAGE_BUCKET:-}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    SHOPIFY_APP_HANDLE: ${SHOPIFY_APP_HANDLE:-}
+    SHOPIFY_APP_URL: ${SHOPIFY_APP_URL:-}
+    SHOPIFY_CLIENT_ID: ${SHOPIFY_CLIENT_ID:-}
+    SHOPIFY_CLIENT_SECRET: ${SHOPIFY_CLIENT_SECRET:-}
+    SHOPIFY_TOKEN_KEY: ${SHOPIFY_TOKEN_KEY:-}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: vestis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide URL-safe password}
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vestis"]
+      interval: 5s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 10
+  migrate:
+    <<: *backend
+    command: alembic -c backend/alembic.ini upgrade head
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8061:8061"]
+  worker:
+    <<: *backend
+    command: celery -A backend.app.workers.catalog:celery worker --concurrency=2
+  beat:
+    <<: *backend
+    command: celery -A backend.app.workers.catalog:celery beat -s /tmp/beat
+volumes:
+  data: {}

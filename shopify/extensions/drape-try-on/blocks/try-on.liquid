@@ -1,0 +1,13 @@
+{% if product and product.available and block.settings.app_url != blank %}
+  <div {{ block.shopify_attributes }}>
+    <script defer src="{{ block.settings.app_url | escape }}/widget.js" data-store="{{ shop.permanent_domain | escape }}" data-variant="{{ product.selected_or_first_available_variant.id }}" data-product="{{ product.handle | escape }}"></script>
+  </div>
+{% endif %}
+{% schema %}
+{
+ "name": "VESTIS Try-On",
+ "target": "section",
+ "enabled_on": {"templates":["product"]},
+ "settings": [{"type":"url","id":"app_url","label":"VESTIS HTTPS origin without trailing slash"}]
+}
+{% endschema %}

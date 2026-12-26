@@ -1,0 +1,23 @@
+client_id = "REPLACE_WITH_SHOPIFY_CLIENT_ID"
+name = "DrapeAI"
+application_url = "https://drape.example.com/v1/shopify/install"
+embedded = false
+
+[access_scopes]
+scopes = "read_products,read_inventory,unauthenticated_read_product_listings"
+use_legacy_install_flow = true
+
+[auth]
+redirect_urls = ["https://drape.example.com/v1/shopify/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+topics = ["products/create","products/update","products/delete","collections/create","collections/update","collections/delete","inventory_levels/update","shop/update","app_subscriptions/update","app/uninstalled"]
+uri = "https://drape.example.com/v1/shopify/webhook"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request","customers/redact","shop/redact"]
+uri = "https://drape.example.com/v1/shopify/webhook"
+
