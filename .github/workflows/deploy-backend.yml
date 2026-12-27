@@ -1,6 +1,12 @@
 name: Deploy backend to Oracle
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      ORACLE_DEPLOY_KEY:
+        required: true
+      ORACLE_KNOWN_HOST:
+        required: true
 
 permissions: {}
 concurrency:

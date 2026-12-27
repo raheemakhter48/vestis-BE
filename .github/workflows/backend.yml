@@ -15,3 +15,11 @@ jobs:
       - run: python test_sync.py
       - run: python test_merchant.py
       - run: python -m unittest backend.tests.test_architecture backend.tests.test_http
+  deploy:
+    needs: offline
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions: {}
+    uses: ./.github/workflows/deploy-backend.yml
+    secrets:
+      ORACLE_DEPLOY_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+      ORACLE_KNOWN_HOST: ${{ secrets.ORACLE_KNOWN_HOST }}
