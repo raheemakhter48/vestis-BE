@@ -1,0 +1,32 @@
+name: Deploy backend to Oracle
+on:
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: vestis-oracle
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Update VESTIS and check readiness
+        env:
+          PRIVATE_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+          KNOWN_HOST: ${{ secrets.ORACLE_KNOWN_HOST }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "${PRIVATE_KEY:?Set ORACLE_DEPLOY_KEY}" | tr -d '\r' > "$dir/key"
+          printf '%s\n' "${KNOWN_HOST:?Set ORACLE_KNOWN_HOST}" | tr -d '\r' > "$dir/hosts"
+          unset PRIVATE_KEY KNOWN_HOST
+          ssh -T -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 \
+            ubuntu@80.225.204.56 "$GITHUB_SHA"

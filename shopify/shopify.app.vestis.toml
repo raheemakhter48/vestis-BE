@@ -5,6 +5,9 @@ name = "vestis"
 application_url = "https://vestis-lime.vercel.app/v1/shopify/install"
 embedded = false
 
+[network_access]
+allowed_sources = ["https://vestis-lime.vercel.app"]
+
 [webhooks]
 api_version = "2026-10"
 
@@ -12,7 +15,15 @@ api_version = "2026-10"
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_products,read_inventory,unauthenticated_read_product_listings"
 optional_scopes = [ ]
-use_legacy_install_flow = true
 
 [auth]
 redirect_urls = [ "https://vestis-lime.vercel.app/v1/shopify/callback" ]
+
+[[webhooks.subscriptions]]
+topics = ["products/create","products/update","products/delete","collections/create","collections/update","collections/delete","inventory_levels/update","shop/update","app_subscriptions/update","app/uninstalled"]
+uri = "https://vestis-lime.vercel.app/v1/shopify/webhook"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request","customers/redact","shop/redact"]
+uri = "https://vestis-lime.vercel.app/v1/shopify/webhook"
+

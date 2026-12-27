@@ -3,9 +3,11 @@ name = "vestis"
 application_url = "https://vestis-lime.vercel.app/v1/shopify/install"
 embedded = false
 
+[network_access]
+allowed_sources = ["https://vestis-lime.vercel.app"]
+
 [access_scopes]
 scopes = "read_products,read_inventory,unauthenticated_read_product_listings"
-use_legacy_install_flow = true
 
 [auth]
 redirect_urls = ["https://vestis-lime.vercel.app/v1/shopify/callback"]
