@@ -1,0 +1,23 @@
+{% if request.page_type == 'product' and product.available %}
+  <div data-vestis-embed hidden
+    data-store="{{ shop.permanent_domain | escape }}"
+    data-product="{{ product.handle | escape }}"
+    data-variant="{{ product.selected_or_first_available_variant.id }}">
+    <button type="button" style="width:100%;min-height:48px;margin:12px 0;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer">
+      Virtual Try-On · Preview
+    </button>
+    <dialog aria-label="VESTIS product preview" style="margin:auto;padding:12px;width:min(94vw,1050px);max-height:94dvh;border:0;background:white;color:black">
+      <button type="button" style="display:block;margin-left:auto;padding:10px;cursor:pointer">Close preview</button>
+      <iframe title="VESTIS fitting studio" style="display:block;width:100%;height:76dvh;border:0"></iframe>
+    </dialog>
+  </div>
+{% endif %}
+{% schema %}
+{
+  "name": "VESTIS Try-On",
+  "target": "body",
+  "javascript": "vestis-embed.js",
+  "enabled_on": {"templates":["product"]},
+  "settings": []
+}
+{% endschema %}
