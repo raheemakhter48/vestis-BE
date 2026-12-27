@@ -4,13 +4,14 @@ import json
 import re
 import urllib.request
 
-PRODUCTS = """query Catalog($after:String) {
- shop { currencyCode } products(first:10,after:$after,query:"status:active") {
-  nodes { id handle title productType description category { name } featuredImage { url }
+PRODUCT_FIELDS = """id handle title productType description category { name } featuredImage { url }
     media(first:20){nodes{ ... on MediaImage {image{url}} } pageInfo{hasNextPage endCursor}}
     collections(first:20){nodes{title} pageInfo{hasNextPage endCursor}}
     variants(first:20){nodes{id title availableForSale price compareAtPrice sku inventoryQuantity image{url} selectedOptions{name value}} pageInfo{hasNextPage endCursor}}
-  }
+"""
+PRODUCTS = """query Catalog($after:String) {
+ shop { currencyCode } products(first:10,after:$after,query:"status:active") {
+  nodes { """ + PRODUCT_FIELDS + """ }
   pageInfo { hasNextPage endCursor }
  }
 }"""
@@ -99,7 +100,7 @@ def children(request, p, field):
         connection = request(query, dict(id=p["id"], after=cursor))["product"][field]
 
 
-def read_catalog(request):
+def read_catalog(request, handle=None):
     from backend.app.services.catalog_data import photo
 
     currency = ""
@@ -110,7 +111,21 @@ def read_catalog(request):
         currency = data.get("shop", {}).get("currencyCode", currency)
         return data
 
-    for p in pages(fetch):
+    if handle is None:
+        products = pages(fetch)
+    else:
+        # Use the same product selection and child pagination as the full sync.
+        query = """query Preview($handle:String!) {
+          shop { currencyCode }
+          productByIdentifier(identifier:{handle:$handle}) {
+            status onlineStoreUrl
+        """ + PRODUCT_FIELDS + "\n}}"
+        item = fetch(query, {"handle": handle})["productByIdentifier"]
+        if (not item or item["handle"] != handle or item["status"] != "ACTIVE"
+                or not item.get("onlineStoreUrl")):
+            return
+        products = [item]
+    for p in products:
         variants = {}
         details = dict(
             description=p.get("description", ""),

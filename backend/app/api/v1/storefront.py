@@ -125,6 +125,15 @@ def browse(
     return result
 
 
+@router.post("/stores/{brand}/preview/{handle}")
+def recover_preview(brand: str, handle: str, c=Depends(database)):
+    from backend.app.services.sync import recover_product
+
+    if not re.fullmatch("[a-z0-9-]{1,255}", handle):
+        raise HTTPException(404)
+    return recover_product(c, brand, handle)
+
+
 @router.get("/stores/{brand}/products")
 def products(brand: str, c=Depends(database)):
     return catalog(c, brand)

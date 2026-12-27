@@ -9,6 +9,48 @@ from backend.app.repositories.products import save
 from backend.app.core.database import lock_install
 
 
+def recover_product(c, slug, handle):
+    from backend.app.repositories.products import catalog
+
+    def existing():
+        return c.execute(
+            "SELECT id FROM products WHERE store=? AND handle=?", (slug, handle)
+        ).fetchone()
+
+    def installation():
+        return c.execute(
+            """SELECT i.* FROM installs i JOIN stores s ON s.slug=i.store
+            WHERE i.store=? AND i.domain=s.domain AND s.active=1""", (slug,)
+        ).fetchone()
+
+    shop = installation()
+    if not shop:
+        return []
+    row = existing()
+    if row:
+        return catalog(c, slug, ids=[row[0]])
+    try:
+        source = shopify_sync.client(shop["domain"], shop_install.access(c, shop))
+        match = next(shopify_sync.read_catalog(source, handle=handle), None)
+        if not match:
+            return []
+        data, url = match
+        product = Product(**data)
+    except (ValueError, KeyError, TypeError, OSError):
+        raise HTTPException(502, "Shopify product lookup failed.")
+    lock_install(c, slug)
+    current = installation()
+    if not current or current["revision"] != shop["revision"]:
+        raise HTTPException(409, "Installation changed")
+    row = existing()
+    if not row:
+        save(c, slug, product)
+        catalog_data.save_details(c, slug, handle, product.details or {})
+        row = existing()
+        c.execute("INSERT INTO imported(product,image) VALUES(?,?)", (row[0], url))
+    return catalog(c, slug, ids=[row[0]])
+
+
 def sync(u, c):
     slug = u["slug"]
     installed = c.execute(

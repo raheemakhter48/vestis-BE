@@ -53,5 +53,24 @@ with tempfile.TemporaryDirectory() as folder:
                 app.sync(u,c)
                 assert not app.catalog(c,'merchant')
                 assert app.catalog(c,'second')==second
+            c.commit()
+            from backend.app.services.sync import recover_product
+            jean = dict(id='1', handle='5-pocket-jean', title='5 Pocket Jean',
+                        productType='Jeans', status='ACTIVE', onlineStoreUrl='https://test.myshopify.com/products/5-pocket-jean')
+            def preview(query, args):
+                if 'productByIdentifier' in query:
+                    assert args == {'handle': jean['handle']}
+                    return dict(productByIdentifier=jean)
+                return reply(query, args)
+            with patch.object(shopify_sync, 'client', return_value=preview):
+                with patch.dict(jean, status='DRAFT'):
+                    assert not recover_product(c,'merchant',jean['handle'])
+                with patch.dict(jean, onlineStoreUrl=None):
+                    assert not recover_product(c,'merchant',jean['handle'])
+                recovered, = recover_product(c,'merchant',jean['handle'])
+                assert recovered['handle']==jean['handle'] and recovered['sizes']==['S','L']
+                assert app.catalog(c,'second')==second
+                c.execute('UPDATE products SET enabled=0 WHERE id=?',(recovered['id'],))
+                assert not recover_product(c,'merchant',jean['handle'])
     print('PASS mock sync, pagination, availability, isolation, failure and reconciliation')
 
